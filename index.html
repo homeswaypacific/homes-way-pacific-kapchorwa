@@ -42,6 +42,18 @@ a.call{background:#14532d}
 <a class="btn call" href="tel:+256392176217">Call Hotel</a>
 <a class="btn" href="https://wa.me/256392176217">WhatsApp Hotel</a>
 </div>
-</section>
+</section><div id="secretTap" style="height:70px;width:100%;"></div>
+<script>
+let taps = 0, tapTimer;
+document.getElementById("secretTap").addEventListener("click", () => {
+  taps++;
+  clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => taps = 0, 900);
+  if (taps >= 3) {
+    taps = 0;
+    window.location.href = "staff.html";
+  }
+});
+</script>
 </body>
 </html>
