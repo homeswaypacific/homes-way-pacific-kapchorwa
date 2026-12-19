@@ -56,6 +56,17 @@ document.getElementById("secretTap").addEventListener("click", () => {
     window.location.href = "staff.html";
   }
 });
+</script><script>
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+let installPrompt;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault(); installPrompt = e;
+  const b = document.createElement("button");
+  b.textContent = "📲 Install App";
+  b.style.cssText = "position:fixed;bottom:18px;right:18px;z-index:9999;background:#d4af37;color:#0d3b22;border:0;padding:14px 18px;border-radius:30px;font-weight:bold;box-shadow:0 4px 14px #0006";
+  b.onclick = async () => { b.remove(); installPrompt.prompt(); };
+  document.body.appendChild(b);
+});
 </script>
 </body>
 </html>
