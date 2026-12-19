@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Staff - Homes Way Pacific</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#f4f6f3;color:#17351f}
+header{background:#0d3b22;color:#fff;padding:18px}header b{color:#d4af37}
+main{max-width:760px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:14px;padding:18px;margin:14px 0;box-shadow:0 2px 10px #0002}
+input,select,button{width:100%;padding:13px;margin:7px 0;border-radius:9px;border:1px solid #bbb;font-size:16px;box-sizing:border-box}
+button{background:#0d3b22;color:#fff;border:0;font-weight:bold}
+button.gold{background:#d4af37;color:#17351f}button.red{background:#b3261e;width:auto;padding:8px 12px}
+button.small{width:auto;padding:8px 12px}.row{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid #eee;padding:10px 0}
+.hide{display:none}.msg{white-space:pre-wrap;color:#b3261e}.ok{color:green}
+</style></head><body>
+<header><h2>Homes Way <b>Pacific</b></h2><div>Staff System - Kapchorwa</div></header>
+<main>
+<section id="login" class="card">
+<h2>Staff Login</h2>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button><p id="loginMsg" class="msg"></p>
+</section>
+
+<section id="app" class="hide">
+<div class="card"><h2 id="welcome"></h2><p id="role"></p>
+<button onclick="logout()">Logout</button></div>
+
+<div id="developer" class="hide">
+<div class="card"><h2>Add Staff User</h2>
+<input id="newName" placeholder="Full name">
+<input id="newEmail" type="email" placeholder="Staff email">
+<input id="newPassword" type="text" placeholder="Temporary password (8+ characters)">
+<select id="newRole">
+<option value="manager">Manager</option>
+<option value="front_desk">Front Desk</option>
+<option value="housekeeping">Housekeeping</option>
+<option value="maintenance">Maintenance</option>
+<option value="accountant">Accountant</option>
+</select>
+<button class="gold" onclick="createUser()">Create User</button>
+<p id="createMsg" class="msg"></p></div>
+
+<div class="card"><h2>All Users</h2><div id="users">Loading...</div></div>
+</div>
+
+<div class="card"><h2>Dashboard</h2>
+<p id="dash">Rooms, bookings and payments will appear here next.</p></div>
+</section>
+</main>
+<script>
+const db = supabase.createClient(
+ "https://ueagatqxwrvdqonatwxw.supabase.co",
+ "sb_publishable_G33c_bHYIsjGx2KsrRJQ9Q_iJynX8MD"
+);
+let me = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function login(){
+ $("loginMsg").textContent="Logging in...";
+ const {error}=await db.auth.signInWithPassword({
+   email:$("email").value.trim(), password:$("password").value});
+ if(error) $("loginMsg").textContent=error.message;
+}
+async function logout(){ await db.auth.signOut(); location.reload(); }
+
+async function load(){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session) return;
+ const {data,error}=await db.from("profiles").select("*").eq("id",session.user.id).single();
+ if(error){ $("loginMsg").textContent=error.message; return; }
+ me=data;
+ $("login").classList.add("hide"); $("app").classList.remove("hide");
+ $("welcome").textContent="Welcome, "+(me.full_name||me.email);
+ $("role").textContent="Role: "+me.role;
+ if(me.role==="developer"){ $("developer").classList.remove("hide"); loadUsers(); }
+}
+async function loadUsers(){
+ const {data,error}=await db.from("profiles").select("*").order("created_at");
+ if(error){ $("users").textContent=error.message; return; }
+ $("users").innerHTML=data.map(u=>`
+  <div class="row"><div><b>${esc(u.full_name||"-")}</b><br>${esc(u.email)}<br>${esc(u.role)}</div>
+  <div>${u.role!=="developer"?`
+   <button class="small" onclick="resetPass('${u.id}')">Reset</button>
+   <button class="red" onclick="deleteUser('${u.id}')">Delete</button>`:""}</div></div>`).join("");
+}
+async function createUser(){
+ $("createMsg").textContent="Creating...";
+ const {error}=await db.rpc("create_hotel_user",{
+  p_email:$("newEmail").value, p_password:$("newPassword").value,
+  p_full_name:$("newName").value, p_role:$("newRole").value});
+ if(error){ $("createMsg").textContent=error.message; return; }
+ $("createMsg").className="msg ok"; $("createMsg").textContent="User created successfully";
+ $("newName").value=$("newEmail").value=$("newPassword").value=""; loadUsers();
+}
+async function deleteUser(id){
+ if(!confirm("Delete this user?")) return;
+ const {error}=await db.rpc("delete_hotel_user",{p_user_id:id});
+ if(error) alert(error.message); else loadUsers();
+}
+async function resetPass(id){
+ const p=prompt("New password (8+ characters)");
+ if(!p) return;
+ const {error}=await db.rpc("reset_hotel_password",{p_user_id:id,p_password:p});
+ alert(error?error.message:"Password changed");
+}
+db.auth.onAuthStateChange(()=>load());
+load();
+</script></body></html>
