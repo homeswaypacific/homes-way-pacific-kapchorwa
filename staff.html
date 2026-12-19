@@ -2,6 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Staff - Homes Way Pacific</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0d3b22">
+<link rel="apple-touch-icon" href="icon.jpg">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 body{font-family:Arial,sans-serif;margin:0;background:#f4f6f3;color:#17351f}
@@ -13,6 +15,8 @@ button{background:#0d3b22;color:#fff;border:0;font-weight:bold}
 button.gold{background:#d4af37;color:#17351f}button.red{background:#b3261e;width:auto;padding:8px 12px}
 button.small{width:auto;padding:8px 12px}.row{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid #eee;padding:10px 0}
 .hide{display:none}.msg{white-space:pre-wrap;color:#b3261e}.ok{color:green}
+.badge{background:#b3261e;color:#fff;border-radius:50%;padding:2px 9px;font-size:15px}
+.unread{background:#fff8e1;border-radius:10px;padding:10px}
 </style></head><body>
 <header><h2>Homes Way <b>Pacific</b></h2><div>Staff System - Kapchorwa</div></header>
 <main>
@@ -23,7 +27,11 @@ button.small{width:auto;padding:8px 12px}.row{display:flex;justify-content:space
 
 <section id="app" class="hide">
 <div class="card"><h2 id="welcome"></h2><p id="role"></p>
+<button class="gold" onclick="enableAlerts()">🔔 Enable Phone Alerts</button>
 <button onclick="logout()">Logout</button></div>
+
+<div class="card"><h2>🔔 Notifications <span id="badge" class="badge hide">0</span></h2>
+<div id="notes">Loading...</div></div>
 
 <div id="developer" class="hide">
 <div class="card"><h2>Developer Dashboard: Add User</h2>
@@ -53,8 +61,6 @@ button.small{width:auto;padding:8px 12px}.row{display:flex;justify-content:space
 <button class="gold" onclick="addTransaction()">Save Transaction</button>
 <p id="txMsg" class="msg"></p></div>
 </div>
-
-<div class="card"><h2>Dashboard</h2><p>Rooms and bookings will appear here next.</p></div>
 </section></main>
 <script>
 const db=supabase.createClient("https://ueagatqxwrvdqonatwxw.supabase.co",
@@ -62,7 +68,18 @@ const db=supabase.createClient("https://ueagatqxwrvdqonatwxw.supabase.co",
 let me=null; const $=id=>document.getElementById(id);
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>"UGX "+Number(n||0).toLocaleString();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 
+async function enableAlerts(){
+ if(!("Notification" in window)){alert("Phone does not support alerts");return;}
+ const p=await Notification.requestPermission();
+ alert(p==="granted"?"Alerts enabled":"Alerts not allowed");
+}
+async function showAlert(title,body){
+ if(Notification.permission!=="granted")return;
+ const reg=await navigator.serviceWorker.ready;
+ reg.showNotification(title,{body,icon:"icon.jpg",badge:"icon.jpg",vibrate:[200,100,200]});
+}
 async function login(){ $("loginMsg").textContent="Logging in...";
  const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
  if(error)$("loginMsg").textContent=error.message; }
@@ -72,14 +89,37 @@ async function load(){
  const {data:{session}}=await db.auth.getSession(); if(!session)return;
  const {data,error}=await db.from("profiles").select("*").eq("id",session.user.id).single();
  if(error){$("loginMsg").textContent=error.message;return;}
- me=data; $("login").classList.add("hide"); $("app").classList.remove("hide");
+ if(me&&me.id===data.id)return; me=data;
+ $("login").classList.add("hide"); $("app").classList.remove("hide");
  $("welcome").textContent="Welcome, "+(me.full_name||me.email);
  $("role").textContent="Role: "+me.role;
+ loadNotes();
+ db.channel("notes-"+me.id)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",
+    filter:"user_id=eq."+me.id},payload=>{
+      showAlert(payload.new.title,payload.new.body); loadNotes();
+    }).subscribe();
  if(me.role==="developer"){$("developer").classList.remove("hide");loadUsers();}
  if(["developer","boss","manager","accountant","front_desk"].includes(me.role)){
    $("money").classList.remove("hide"); loadTxs();
    if(me.role==="boss")$("addTx").classList.add("hide");
  }
+}
+async function loadNotes(){
+ const {data,error}=await db.from("notifications").select("*")
+  .order("created_at",{ascending:false}).limit(30);
+ if(error){$("notes").textContent=error.message;return;}
+ const unread=data.filter(n=>!n.is_read).length;
+ $("badge").textContent=unread;
+ $("badge").classList.toggle("hide",unread===0);
+ $("notes").innerHTML=data.length?data.map(n=>
+  `<div class="${n.is_read?"":"unread"}" onclick="readNote('${n.id}')">
+   <b>${esc(n.title)}</b><br>${esc(n.body)}<br>
+   <small>${new Date(n.created_at).toLocaleString()}</small></div><hr>`).join("")
+  :"No notifications yet";
+}
+async function readNote(id){
+ await db.from("notifications").update({is_read:true}).eq("id",id); loadNotes();
 }
 async function loadUsers(){
  const {data,error}=await db.from("profiles").select("*").order("created_at");
@@ -100,7 +140,6 @@ async function deleteUser(id){ if(!confirm("Delete this user?"))return;
 async function resetPass(id){ const p=prompt("New password (8+ characters)"); if(!p)return;
  const {error}=await db.rpc("reset_hotel_password",{p_user_id:id,p_password:p});
  alert(error?error.message:"Password changed"); }
-
 async function loadTxs(){
  const {data,error}=await db.from("transactions").select("*").order("created_at",{ascending:false});
  if(error){$("txs").textContent=error.message;return;}
