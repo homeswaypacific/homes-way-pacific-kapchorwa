@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book - Homes Way Pacific Kapchorwa</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d3b22">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#f4f6f3;color:#17351f}
+header{background:#0d3b22;color:#fff;padding:22px;text-align:center}
+header b{color:#d4af37} main{max-width:560px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 12px #0002}
+label{font-weight:bold;display:block;margin-top:14px}
+input,select,textarea,button{width:100%;padding:14px;margin-top:6px;border-radius:10px;border:1px solid #bbb;font-size:16px;box-sizing:border-box}
+button{background:#d4af37;color:#0d3b22;border:0;font-weight:bold;font-size:18px}
+#msg{white-space:pre-wrap;font-weight:bold}.ok{color:green}.err{color:#b3261e}
+a{color:#0d3b22}
+</style></head><body>
+<header><h1>Homes Way <b>Pacific</b></h1><p>Kapchorwa - Book Your Stay</p></header>
+<main><div class="card">
+<h2>📅 Make a Booking</h2>
+
+<label>Your full name</label>
+<input id="name" placeholder="e.g. John Kiprop">
+
+<label>Phone number</label>
+<input id="phone" type="tel" placeholder="e.g. 0770 000000">
+
+<label>Room type</label>
+<select id="room">
+<option>Single Room</option>
+<option>Double Room</option>
+<option>Twin Room</option>
+<option>Family Room</option>
+<option>Executive Room</option>
+</select>
+
+<label>Check-in date</label>
+<input id="checkin" type="date">
+
+<label>Check-out date</label>
+<input id="checkout" type="date">
+
+<label>Number of guests</label>
+<input id="guests" type="number" value="1" min="1" max="20">
+
+<label>Special requests (optional)</label>
+<textarea id="notes" rows="3" placeholder="Breakfast, early check-in, etc."></textarea>
+
+<button id="btn" onclick="book()">✅ Confirm Booking</button>
+<p id="msg"></p>
+<p><a href="index.html">← Back to home</a></p>
+</div></main>
+
+<script>
+const db = supabase.createClient(
+"https://ueagatqxwrvdqonatwxw.supabase.co",
+"sb_publishable_G33c_bHYIsjGx2KsrRJQ9Q_iJynX8MD"
+);
+const $ = id => document.getElementById(id);
+const today = new Date().toISOString().slice(0,10);
+$("checkin").min = today;
+$("checkout").min = today;
+
+async function book(){
+  const msg = $("msg");
+  msg.className = ""; msg.textContent = "";
+
+  if(!$("name").value.trim() || !$("phone").value.trim() ||
+     !$("checkin").value || !$("checkout").value){
+    msg.className="err";
+    msg.textContent="Please fill name, phone, check-in and check-out.";
+    return;
+  }
+  if($("checkout").value <= $("checkin").value){
+    msg.className="err";
+    msg.textContent="Check-out must be after check-in.";
+    return;
+  }
+
+  $("btn").disabled = true;
+  $("btn").textContent = "Sending booking...";
+
+  const {error} = await db.from("bookings").insert({
+    guest_name: $("name").value.trim(),
+    phone: $("phone").value.trim(),
+    room_type: $("room").value,
+    check_in: $("checkin").value,
+    check_out: $("checkout").value,
+    guests: Number($("guests").value || 1),
+    notes: $("notes").value.trim(),
+    status: "pending"
+  });
+
+  $("btn").disabled = false;
+  $("btn").textContent = "✅ Confirm Booking";
+
+  if(error){
+    msg.className="err";
+    msg.textContent="Failed: " + error.message;
+    return;
+  }
+  msg.className="ok";
+  msg.textContent="🎉 Booking received!\nHomes Way Pacific staff will call you to confirm.";
+  $("name").value=$("phone").value=$("notes").value="";
+}
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body></html>
