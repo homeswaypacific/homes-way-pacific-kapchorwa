@@ -1,72 +1,157 @@
-<!DOCTYPE html>
-<html lang="en"><link rel="manifest" href="manifest.json">
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Homes Way Pacific - Kapchorwa</title>
+<link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d3b22">
 <link rel="apple-touch-icon" href="icon.jpg">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Homes Way Pacific Kapchorwa</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body{font-family:Arial,sans-serif;margin:0;background:#f4f7f5;color:#17352b}
-header{background:#14532d;color:white;padding:40px 20px;text-align:center}
-h1{margin:0;font-size:32px}
-section{padding:20px}
-.card{background:white;padding:20px;margin:15px 0;border-radius:16px;box-shadow:0 2px 8px #0002}
-.price{font-size:24px;font-weight:bold;color:#14532d}
-a.btn{display:block;background:#16a34a;color:white;text-align:center;text-decoration:none;padding:14px;border-radius:10px;font-size:17px;margin-top:12px}
-a.call{background:#14532d}
-</style>
-</head>
-<body>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;background:#f7f5ee;color:#17351f}
+header{background:#0d3b22;color:#fff;text-align:center;padding:34px 18px}
+header h1{margin:0;font-size:34px}header b{color:#d4af37}
+main{max-width:820px;margin:auto;padding:16px}
+.card{background:#fff;border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 3px 14px #0002}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.room{border:1px solid #ddd;border-radius:14px;padding:16px}
+.price{font-size:22px;font-weight:bold;color:#0d3b22}
+label{font-weight:bold;display:block;margin-top:12px}
+input,select,textarea,button{width:100%;padding:14px;margin:6px 0;border-radius:10px;border:1px solid #bbb;font-size:16px}
+button{background:#d4af37;color:#0d3b22;border:0;font-weight:bold;font-size:18px}
+button:disabled{opacity:.6}
+#msg{white-space:pre-wrap;font-weight:bold}
+.ok{color:green}.err{color:#b3261e}
+a.btn{display:block;text-align:center;background:#0d3b22;color:#fff;padding:14px;border-radius:10px;text-decoration:none;font-weight:bold;margin:8px 0}
+footer{text-align:center;padding:24px;color:#555}
+</style></head><body>
+
 <header>
-<h1>Homes Way Pacific</h1>
-<p>Kapchorwa Town</p>
-<p>Opposite Kapchorwa General Hospital</p>
-<p>Welcome home, away from home</p>
+<h1 id="logo">Homes Way <b>Pacific</b></h1>
+<p>Hotel & Accommodation in Kapchorwa, Uganda</p>
+<p>Comfortable rooms, restaurant, bar, conference hall and gardens.</p>
 </header>
-<section>
-<div class="card">
-<h2>Standard Rooms</h2>
-<p>Rooms 1 - 14</p>
-<p class="price">UGX 30,000 / night</p>
-<a class="btn" href="https://wa.me/256392176217?text=Hello%20Homes%20Way%20Pacific%2C%20I%20want%20to%20book%20a%20Standard%20Room%20(30%2C000)">Book on WhatsApp</a>
+
+<main>
+<section class="card">
+<h2>Our Rooms</h2>
+<div class="rooms">
+<div class="room"><h3>Standard Room</h3><p>Comfortable room for a relaxing stay.</p><p class="price">UGX 80,000 / night</p></div>
+<div class="room"><h3>Deluxe Room</h3><p>More space and extra comfort.</p><p class="price">UGX 120,000 / night</p></div>
+<div class="room"><h3>Executive Room</h3><p>Our best room experience.</p><p class="price">UGX 180,000 / night</p></div>
 </div>
-<div class="card">
-<h2>Executive Rooms</h2>
-<p>Rooms 15 - 32</p>
-<p class="price">UGX 50,000 / night</p>
-<a class="btn" href="https://wa.me/256392176217?text=Hello%20Homes%20Way%20Pacific%2C%20I%20want%20to%20book%20an%20Executive%20Room%20(50%2C000)">Book on WhatsApp</a>
-</div>
-<div class="card">
+</section>
+
+<section class="card" id="book">
+<h2>📅 Book Your Stay</h2>
+<p>Fill this form. We shall confirm your booking by phone.</p>
+
+<label>Your full name</label>
+<input id="name" placeholder="e.g. John Chebet" autocomplete="name">
+
+<label>Phone number</label>
+<input id="phone" type="tel" placeholder="e.g. 0779 000 000" autocomplete="tel">
+
+<label>Room type</label>
+<select id="room" onchange="calc()">
+<option value="Standard Room" data-price="80000">Standard Room - UGX 80,000</option>
+<option value="Deluxe Room" data-price="120000">Deluxe Room - UGX 120,000</option>
+<option value="Executive Room" data-price="180000">Executive Room - UGX 180,000</option>
+</select>
+
+<label>Check-in date</label>
+<input id="checkin" type="date" onchange="calc()">
+
+<label>Check-out date</label>
+<input id="checkout" type="date" onchange="calc()">
+
+<label>Number of guests</label>
+<input id="guests" type="number" min="1" max="10" value="1">
+
+<label>Special request (optional)</label>
+<textarea id="notes" rows="3" placeholder="e.g. Early check-in, extra bed..."></textarea>
+
+<h3 id="total">Total: select dates</h3>
+<button id="bookBtn" onclick="book()">✅ Confirm Booking</button>
+<p id="msg"></p>
+</section>
+
+<section class="card">
 <h2>Contact Us</h2>
-<p>Kapchorwa Town, opposite Kapchorwa General Hospital</p>
-<p>+256 392 176217</p>
-<a class="btn call" href="tel:+256392176217">Call Hotel</a>
-<a class="btn" href="https://wa.me/256392176217">WhatsApp Hotel</a>
-</div>
-</section><div id="secretTap" style="height:70px;width:100%;"></div>
+<p>📍 Kapchorwa, Uganda</p>
+<a class="btn" href="tel:+256779285882">📞 Call 0779 285 882</a>
+<a class="btn" href="https://wa.me/256779285882">💬 WhatsApp Us</a>
+</section>
+</main>
+
+<footer>© Homes Way Pacific, Kapchorwa</footer>
+
 <script>
-let taps = 0, tapTimer;
-document.getElementById("secretTap").addEventListener("click", () => {
-  taps++;
-  clearTimeout(tapTimer);
-  tapTimer = setTimeout(() => taps = 0, 900);
-  if (taps >= 3) {
-    taps = 0;
-    window.location.href = "staff.html";
+const db = supabase.createClient(
+  "https://ueagatqxwrvdqonatwxw.supabase.co",
+  "sb_publishable_G33c_bHYIsjGx2KsrRJQ9Q_iJynX8MD"
+);
+const $ = id => document.getElementById(id);
+const today = new Date().toISOString().split("T")[0];
+$("checkin").min = today; $("checkout").min = today;
+
+function nights(){
+  const a = new Date($("checkin").value), b = new Date($("checkout").value);
+  if(isNaN(a) || isNaN(b)) return 0;
+  return Math.round((b-a)/86400000);
+}
+function calc(){
+  const n = nights();
+  const price = Number($("room").selectedOptions[0].dataset.price);
+  $("total").textContent = n > 0
+    ? `Total: UGX ${(n*price).toLocaleString()} (${n} night${n>1?"s":""})`
+    : "Total: select valid dates";
+  return n > 0 ? n*price : 0;
+}
+async function book(){
+  const msg = $("msg"); msg.className=""; msg.textContent="";
+  if(!$("name").value.trim() || !$("phone").value.trim()){
+    msg.className="err"; msg.textContent="Please enter your name and phone number."; return;
   }
-});
-</script><script>
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+  const total = calc();
+  if(!total){
+    msg.className="err"; msg.textContent="Check-out must be after check-in."; return;
+  }
+  $("bookBtn").disabled = true; $("bookBtn").textContent = "Sending booking...";
+  const {error} = await db.from("bookings").insert({
+    guest_name: $("name").value.trim(),
+    phone: $("phone").value.trim(),
+    room_type: $("room").value,
+    check_in: $("checkin").value,
+    check_out: $("checkout").value,
+    guests: Number($("guests").value || 1),
+    notes: $("notes").value.trim(),
+    total_ugx: total,
+    status: "pending"
+  });
+  $("bookBtn").disabled = false; $("bookBtn").textContent = "✅ Confirm Booking";
+  if(error){
+    msg.className="err";
+    msg.textContent="Booking failed: " + error.message + "\nPlease call 0779 285 882.";
+    return;
+  }
+  msg.className="ok";
+  msg.textContent="✅ Booking received! We shall call you shortly to confirm. Thank you, " + $("name").value.trim() + ".";
+  $("notes").value="";
+}
+
+// Staff secret entrance: tap logo 5 times
+let taps=0;
+$("logo").onclick=()=>{ if(++taps>=5) location.href="staff.html"; };
+
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 let installPrompt;
-window.addEventListener("beforeinstallprompt", e => {
-  e.preventDefault(); installPrompt = e;
-  const b = document.createElement("button");
-  b.textContent = "📲 Install App";
-  b.style.cssText = "position:fixed;bottom:18px;right:18px;z-index:9999;background:#d4af37;color:#0d3b22;border:0;padding:14px 18px;border-radius:30px;font-weight:bold;box-shadow:0 4px 14px #0006";
-  b.onclick = async () => { b.remove(); installPrompt.prompt(); };
+window.addEventListener("beforeinstallprompt", e=>{
+  e.preventDefault(); installPrompt=e;
+  const b=document.createElement("button");
+  b.textContent="📲 Install App";
+  b.style.cssText="position:fixed;bottom:18px;right:18px;width:auto;z-index:9999;background:#d4af37;color:#0d3b22;padding:14px 18px;border-radius:30px;box-shadow:0 4px 14px #0006";
+  b.onclick=async()=>{ b.remove(); installPrompt.prompt(); };
   document.body.appendChild(b);
 });
 </script>
-</body>
-</html>
+</body></html>
