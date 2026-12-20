@@ -249,4 +249,36 @@ db.auth.onAuthStateChange(()=>load()); load();
   setInterval(place, 1000);
   setInterval(() => { if(document.getElementById("cleaningList")) loadCleaning(); }, 15000);
 })();
+</script><script>
+(function(){
+  async function clearTable(table,label){
+    if(!confirm("Delete ALL " + label + "?")) return;
+    const {error} = await db.from(table).delete().not("id","is",null);
+    if(error){ alert(error.message); return; }
+    alert("✅ " + label + " cleared");
+    location.reload();
+  }
+  window.clearNotifications = () => clearTable("notifications","notifications");
+  window.clearBookings = () => clearTable("bookings","bookings");
+
+  setInterval(() => {
+    document.querySelectorAll("h2").forEach(h => {
+      if(h.textContent.includes("Notifications") && !document.getElementById("clearNotifBtn")){
+        const b = document.createElement("button");
+        b.id = "clearNotifBtn"; b.className = "red";
+        b.textContent = "🗑️ Clear Notifications";
+        b.onclick = clearNotifications;
+        h.after(b);
+      }
+    });
+    const bc = document.getElementById("bookingsCard");
+    if(bc && !document.getElementById("clearBookBtn")){
+      const b = document.createElement("button");
+      b.id = "clearBookBtn"; b.className = "red";
+      b.textContent = "🗑️ Clear Bookings";
+      b.onclick = clearBookings;
+      bc.querySelector("h2").after(b);
+    }
+  }, 1000);
+})();
 </script> </body></html>
