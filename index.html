@@ -128,6 +128,48 @@ window.addEventListener("beforeinstallprompt", e => {
   b.onclick = async () => { b.remove(); installPrompt.prompt(); };
   document.body.appendChild(b);
 });
+</script><script>
+(function(){
+  if (window.matchMedia("(display-mode: standalone)").matches) return;
+  let promptEvent = null;
+  const b = document.createElement("button");
+  b.id = "installAppBtn";
+  b.textContent = "📲 Install App";
+  b.style.cssText = "position:fixed;bottom:18px;right:18px;width:auto;z-index:99999;background:#d4af37;color:#0d3b22;border:0;padding:14px 18px;border-radius:30px;font-weight:bold;font-size:16px;box-shadow:0 4px 14px #0006";
+  document.body.appendChild(b);
+
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    promptEvent = e;
+  });
+
+  // Remove old duplicate install button if it appears
+  new MutationObserver(() => {
+    document.querySelectorAll("button").forEach(x => {
+      if (x !== b && x.textContent.includes("Install App")) x.remove();
+    });
+  }).observe(document.body, {childList:true});
+
+  b.onclick = async () => {
+    if (promptEvent) {
+      promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice.outcome === "accepted") b.remove();
+      promptEvent = null;
+      return;
+    }
+    const ua = navigator.userAgent.toLowerCase();
+    if (/iphone|ipad|ipod/.test(ua)) {
+      alert("To install on iPhone/iPad:\n1. Tap Share button\n2. Tap Add to Home Screen\n3. Tap Add");
+    } else if (/android/.test(ua)) {
+      alert("To install on Android:\n1. Tap ⋮ menu in Chrome\n2. Tap Install app / Add to Home screen\n3. Tap Install");
+    } else {
+      alert("To install on PC/Desktop:\n1. Use Chrome or Edge\n2. Click install icon in address bar, or ⋮ menu\n3. Click Install Homes Way Pacific");
+    }
+  };
+
+  window.addEventListener("appinstalled", () => b.remove());
+})();
 </script>
 </body>
 </html>
