@@ -206,4 +206,47 @@ db.auth.onAuthStateChange(()=>load()); load();
   setInterval(placeCard, 1000);
   setInterval(() => { if(document.getElementById("bookingsList")) loadBookings(); }, 15000);
 })();
+</script><script>
+(function(){
+  const card = document.createElement("div");
+  card.className = "card";
+  card.id = "cleaningCard";
+  card.innerHTML = "<h2>🧹 Cleaning</h2><div id='cleaningList'>Loading...</div>";
+
+  function place(){
+    const b = document.getElementById("bookingsCard");
+    if(!b || document.getElementById("cleaningCard")) return;
+    b.after(card);
+    loadCleaning();
+  }
+
+  window.loadCleaning = async function(){
+    const box = document.getElementById("cleaningList");
+    if(!box) return;
+    const {data,error} = await db.from("bookings")
+      .select("*").eq("status","confirmed")
+      .order("created_at",{ascending:false}).limit(30);
+    if(error){ box.textContent = error.message; return; }
+    if(!data.length){ box.textContent = "No confirmed bookings"; return; }
+    box.innerHTML = data.map(b => `
+      <div style="border-bottom:1px solid #eee;padding:12px 0">
+        <b>${esc(b.room_type)}</b> - ${esc(b.guest_name)}<br>
+        Cleaning: <b>${esc(b.cleaning_status || "not_needed")}</b><br>
+        ${b.cleaning_status === "needs_cleaning"
+          ? `<button class="small" style="background:#16a34a" onclick="setCleaning('${b.id}','cleaned')">✅ Mark Cleaned</button>`
+          : `<button class="small" style="background:#f59e0b" onclick="setCleaning('${b.id}','needs_cleaning')">🧹 Needs Cleaning</button>`}
+      </div>`).join("");
+  };
+
+  window.setCleaning = async function(id,status){
+    const {error} = await db.from("bookings")
+      .update({cleaning_status:status}).eq("id",id);
+    if(error){ alert(error.message); return; }
+    alert(status === "needs_cleaning" ? "🧹 Sent for cleaning" : "✅ Room cleaned");
+    loadCleaning();
+  };
+
+  setInterval(place, 1000);
+  setInterval(() => { if(document.getElementById("cleaningList")) loadCleaning(); }, 15000);
+})();
 </script> </body></html>
