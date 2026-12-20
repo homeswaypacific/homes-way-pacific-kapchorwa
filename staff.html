@@ -160,4 +160,50 @@ async function addTransaction(){
  $("txAmount").value=$("txDesc").value="";loadTxs();
 }
 db.auth.onAuthStateChange(()=>load()); load();
-</script></body></html>
+</script><script>
+(function(){
+  const card = document.createElement("div");
+  card.className = "card";
+  card.id = "bookingsCard";
+  card.innerHTML = "<h2>📅 Bookings</h2><div id='bookingsList'>Loading...</div>";
+
+  function placeCard(){
+    const notes = document.getElementById("notes");
+    if(!notes || document.getElementById("bookingsCard")) return;
+    notes.closest(".card").after(card);
+    loadBookings();
+  }
+
+  window.loadBookings = async function(){
+    const box = document.getElementById("bookingsList");
+    if(!box) return;
+    const {data,error} = await db.from("bookings")
+      .select("*").order("created_at",{ascending:false}).limit(30);
+    if(error){ box.textContent = error.message; return; }
+    if(!data.length){ box.textContent = "No bookings yet"; return; }
+    box.innerHTML = data.map(b => `
+      <div style="border-bottom:1px solid #eee;padding:12px 0">
+        <b>${esc(b.guest_name)}</b> - ${esc(b.room_type)}<br>
+        📞 <a href="tel:${esc(b.phone || b.guest_phone || "")}">${esc(b.phone || b.guest_phone || "")}</a><br>
+        ${esc(b.check_in || b.check_in_date || "")} to ${esc(b.check_out || b.check_out_date || "")}
+        ${b.total_ugx ? "<br><b>UGX " + Number(b.total_ugx).toLocaleString() + "</b>" : ""}
+        <br>Status: <b>${esc(b.status || "pending")}</b><br>
+        ${(b.status || "pending") === "pending" ? `
+          <button class="small" style="background:#16a34a" onclick="setBooking('${b.id}','confirmed')">✅ Confirm</button>
+          <button class="red" onclick="setBooking('${b.id}','cancelled')">❌ Cancel</button>
+        ` : ""}
+      </div>`).join("");
+  };
+
+  window.setBooking = async function(id,status){
+    if(!confirm(status === "confirmed" ? "Confirm this booking?" : "Cancel this booking?")) return;
+    const {error} = await db.from("bookings").update({status}).eq("id",id);
+    if(error){ alert(error.message); return; }
+    alert(status === "confirmed" ? "✅ Booking confirmed" : "Booking cancelled");
+    loadBookings();
+  };
+
+  setInterval(placeCard, 1000);
+  setInterval(() => { if(document.getElementById("bookingsList")) loadBookings(); }, 15000);
+})();
+</script> </body></html>
